@@ -1,59 +1,75 @@
+#include <cstddef>
 #include <iostream>
+#include <limits>
 
-void variant1(int a, int b[3], int *c)
-{
-  if (b[0] != 0) {
-    if (a > b[0]) {
-      (*c)++;
+namespace soloviev {
+  const int IN_ERR = 1;
+  const int CALC_ERR = 2;
+
+  void inc(std::size_t *cnt, bool *err)
+  {
+    if (*cnt == std::numeric_limits< std::size_t >::max()) {
+      *err = true;
+    } else {
+      ++(*cnt);
     }
   }
-  b[0] = a;
-}
 
-void variant3(int a, int b[3], int *c)
-{
-  if ((*c) < 0) {
-    b[1] = a;
-    (*c) = 1;
-  } else if (a > b[1]) {
-    b[1] = a;
-    (*c) = 1;
-  } else if (a == b[1]) {
-    (*c)++;
+  void variant1(int a, int *state, std::size_t *cnt, bool *err)
+  {
+    if (state[0] != 0) {
+      if (a > state[0]) {
+        inc(cnt, err);
+      }
+    }
+    state[0] = a;
+  }
+
+  void variant3(int a, int *state, std::size_t *cnt, bool *err)
+  {
+    if (state[1] == 0 || a > state[1]) {
+      state[1] = a;
+      *cnt = 1;
+      *err = false;
+    } else if (a == state[1]) {
+      inc(cnt, err);
+    }
   }
 }
 
 int main()
 {
-  void (*const fn[2])(int, int *, int *) = {variant1, variant3};
-  const char *const varnames[2] = {"Variant 1", "Variant 3"};
-  int rs[2] = {0, -1};
-  int cyclst[3] = {0};
+  const std::size_t N_VARIANTS = 2;
+  void (*const funcs[N_VARIANTS])(int, int *, std::size_t *, bool *) = {soloviev::variant1, soloviev::variant3};
+  std::size_t res[N_VARIANTS] = {0};
+  int state[N_VARIANTS] = {0};
+  bool errors[N_VARIANTS] = {false};
 
-  while (true) {
-    int a = 0;
-    std::cin >> a;
-    if (std::cin.fail() || std::cin.eof()) {
-      std::cerr << "input error";
-      return 1;
-    }
+  int a = 0;
+  while (std::cin >> a) {
     if (a == 0) {
       break;
     }
-    for (int i = 0; i < 2; i++) {
-      fn[i](a, cyclst, rs + i);
+    for (std::size_t i = 0; i < N_VARIANTS; i++) {
+      funcs[i](a, state, res + i, errors + i);
     }
   }
+  if (std::cin.fail()) {
+    std::cerr << "Invalid input\n";
+    return soloviev::IN_ERR;
+  }
 
+  if (state[1] == 0) {
+    errors[1] = true;
+  }
   bool err = false;
-  for (int i = 0; i < 2; i++) {
-    if (rs[i] < 0) {
-      std::cerr << varnames[i] << ": cannot compute" << std::endl;
+  for (std::size_t i = 0; i < N_VARIANTS; i++) {
+    if (errors[i]) {
+      std::cerr << "Cannot compute characteristic\n";
       err = true;
     } else {
-      std::cout << rs[i] << std::endl;
+      std::cout << res[i] << '\n';
     }
   }
-
-  return err ? 2 : 0;
+  return err ? soloviev::CALC_ERR : 0;
 }
