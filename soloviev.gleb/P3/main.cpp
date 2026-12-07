@@ -89,20 +89,20 @@ namespace soloviev {
     if (total == 0) {
       return true;
     }
-    const std::ptrdiff_t STRIDE = static_cast< std::ptrdiff_t >(cols);
-    std::ptrdiff_t top = 0;
-    std::ptrdiff_t bottom = static_cast< std::ptrdiff_t >(rows) - 1;
-    std::ptrdiff_t left = 0;
-    std::ptrdiff_t right = STRIDE - 1;
+    const long long STRIDE = static_cast< long long >(cols);
+    int top = 0;
+    int bottom = static_cast< int >(rows) - 1;
+    int left = 0;
+    int right = static_cast< int >(cols) - 1;
     std::size_t done = 0;
     std::size_t k = 1;
     int side = 0;
     const int SIDE_COUNT = 4;
     const int MAX_INT = std::numeric_limits< int >::max();
     while (done < total) {
-      std::ptrdiff_t pos = 0;
-      std::ptrdiff_t len = 0;
-      std::ptrdiff_t delta = 0;
+      long long pos = 0;
+      int len = 0;
+      long long delta = 0;
       switch (side) {
       case 0:
         pos = bottom * STRIDE + left;
@@ -129,11 +129,11 @@ namespace soloviev {
         ++left;
         break;
       }
-      for (std::ptrdiff_t i = 0; i < len && done < total; ++i, pos += delta) {
-        if (k > static_cast< std::size_t >(MAX_INT) || a[pos] > MAX_INT - static_cast< int >(k)) {
+      for (int i = 0; i < len && done < total; ++i, pos += delta) {
+        if (k > static_cast< std::size_t >(static_cast< long long >(MAX_INT) - a[pos])) {
           return false;
         }
-        a[pos] += static_cast< int >(k++);
+        a[pos] = static_cast< int >(a[pos] + static_cast< long long >(k++));
         ++done;
       }
       side = (side + 1) % SIDE_COUNT;
@@ -161,6 +161,7 @@ namespace soloviev {
       out << ' ' << a[i];
     }
     out << '\n';
+    out.flush();
     if (!out) {
       std::cerr << "Output error\n";
       return IN_ERR;
@@ -219,7 +220,7 @@ int main(int argc, char **argv)
   }
 
   if (TOTAL > std::numeric_limits< std::size_t >::max() / sizeof(int)
-      || TOTAL > static_cast< std::size_t >(std::numeric_limits< std::ptrdiff_t >::max())) {
+      || TOTAL > static_cast< std::size_t >(std::numeric_limits< long long >::max())) {
     std::cerr << "Matrix is too large\n";
     return soloviev::IN_ERR;
   }
